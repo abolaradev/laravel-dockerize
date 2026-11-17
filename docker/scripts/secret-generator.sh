@@ -101,7 +101,6 @@ create_default_secret_files() {
         redis_default_password
         redis_password
         meilisearch_key
-        beszel_admin_password
     )
 
     for secret in "${secrets[@]}"; do
