@@ -41,7 +41,8 @@ services:
     restart: unless-stopped
     volumes:
       - ./docker/configs/nginx.conf:/etc/nginx/conf.d/default.conf
-      - ./public:${WORKING_DIRECTORY}/public:ro
+      # production:
+      # - app_public:${WORKING_DIRECTORY}/public:ro
     ports:
       - "${HOST_IP}:${NGINX_PORT}:80"
     depends_on:

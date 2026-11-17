@@ -35,6 +35,12 @@ services:
         - action: rebuild
           path: package-lock.json
 
+
+  # Nginx development configuration
+  webserver:
+    volumes:
+      - ./public:${WORKING_DIRECTORY}/public:ro
+
   # Laravel queue worker development configuration
   queue:
     develop:
