@@ -37,7 +37,7 @@ services:
 
   # Nginx web server and reverse proxy
   webserver:
-    image: nginx:1.31.8
+    image: nginx:1.31.9
     restart: unless-stopped
     volumes:
       - ./docker/configs/nginx.conf:/etc/nginx/conf.d/default.conf
