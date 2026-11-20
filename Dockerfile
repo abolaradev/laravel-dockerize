@@ -11,13 +11,22 @@ RUN apt-get update && apt-get install -y \
     libxml2-dev \
     libonig-dev \
     libicu-dev \
-    && docker-php-ext-install \
+    libpng-dev \
+    libjpeg62-turbo-dev \
+    libfreetype6-dev \
+    && docker-php-ext-install -j$(nproc) \
         intl \
         pdo_mysql \
         bcmath \
         zip \
         mbstring \
         curl \
+    && docker-php-ext-configure gd \
+        --with-freetype \
+        --with-jpeg \
+    && docker-php-ext-install -j$(nproc) \
+        gd \
+        exif \
     && rm -rf /var/lib/apt/lists/*
 
 # Redis PHP Extension
@@ -57,7 +66,7 @@ RUN composer install \
 # -----------------------------------------------
 # Stage 3: Build Frontend Assets
 # -----------------------------------------------
-FROM node:26-alpine3.23 AS node-js
+FROM node:27.0.0-alpha.0.1.1-bookworm-slim AS node-js
 
 WORKDIR /app
 
