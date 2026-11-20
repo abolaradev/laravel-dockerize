@@ -42,13 +42,13 @@ services:
       - ./public:${WORKING_DIRECTORY}/public:ro
 
   # Laravel queue worker development configuration
-  queue:
-    develop:
-      watch:
-        - action: sync+restart
-          path: ./app/Jobs
-          target: /var/www/html/app/Jobs
-          initial_sync: true
+  # queue:
+  #   develop:
+  #     watch:
+  #       - action: sync+restart
+  #         path: ./app/Jobs
+  #         target: /var/www/html/app/Jobs
+  #         initial_sync: true
 
   # Laravel scheduler development configuration
   scheduler:
