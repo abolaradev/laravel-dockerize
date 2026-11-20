@@ -69,13 +69,33 @@ git clone https://github.com/abolaradev/laravel-dockerize.git .
 
 ### 2. Configure Environment
 
-After placing the Docker environment files in your Laravel project root, copy the provided `.env.docker.example` file to create a new `.env` file:
+After placing the Docker environment files in your Laravel project root, copy the provided `.env.docker.example` file to create your `.env` file:
 
 ```bash
 cp .env.docker.example .env
 ```
 
-Generate a new Laravel application encryption key:
+**Set the application name** by manually assigning a value to the `APP_NAME` variable in your `.env` file:
+
+```env
+APP_NAME=YourApplicationName
+```
+
+**Configure the database name** using the application name. The `DB_DATABASE` variable should reference `APP_NAME`:
+
+```env
+DB_DATABASE=${APP_NAME}
+```
+
+**Configure the application timezone** by updating the `timezone` option in `config/app.php`:
+
+```php
+'timezone' => env('APP_TIMEZONE', 'UTC'),
+```
+
+You can then set your desired timezone through the `APP_TIMEZONE` variable in `.env`. If no value is provided, the application defaults to `UTC`.
+
+**Generate a new Laravel application encryption key:**
 
 ```bash
 php artisan key:generate
@@ -209,6 +229,13 @@ Replace the corresponding `env()` calls for sensitive values with `docker_secret
     'username' => env('REDIS_USERNAME'),
     'password' => docker_secret('redis_password'),
 ],
+
+'cache' => [
+    'url' => env('REDIS_URL'),
+    'host' => env('REDIS_HOST', '127.0.0.1'),
+    'username' => env('REDIS_USERNAME'),
+    'password' => docker_secret('redis_password'),
+]
 ```
 
 **`config/scout.php` — Meilisearch:**
