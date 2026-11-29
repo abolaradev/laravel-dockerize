@@ -59,12 +59,20 @@ Make sure the following tools are installed:
 
 ## Getting Started
 
-### 1. Clone the Repository
+### 1. Installation
 
-Clone the repository from GitHub:
+Install the package via Composer:
 
 ```bash
-git clone https://github.com/abolaradev/laravel-dockerize.git .
+composer require abolaradev/laravel-dockerize
+```
+
+#### Publish Docker Files
+
+Run the following Artisan command to publish Docker files to the root directory of your Laravel application:
+
+```bash
+php artisan docker:install
 ```
 
 ### 2. Configure Environment
@@ -169,40 +177,9 @@ secrets:
 
 To access Docker Secrets from Laravel configuration files, this project provides a custom helper function named `docker_secret()`, located at:
 
-```text
-docker/helpers/helper.php
-```
-
 The helper reads the requested secret value from its corresponding mounted secret file.
 
-##### 1. Register the Helper
-
-Add the helper file to the `autoload.files` section of your Laravel project's `composer.json`:
-
-```json
-{
-    "autoload": {
-        "psr-4": {
-            "App\\": "app/",
-            "Database\\Factories\\": "database/factories/",
-            "Database\\Seeders\\": "database/seeders/"
-        },
-        "files": [
-            "docker/helpers/helper.php"
-        ]
-    }
-}
-```
-
-Then regenerate Composer's autoloader:
-
-```bash
-composer dump-autoload
-```
-
-The helper function is now available throughout the Laravel application.
-
-##### 2. Configure Laravel to Use Secrets
+##### Configure Laravel to Use Secrets
 
 Replace the corresponding `env()` calls for sensitive values with `docker_secret()`.
 
