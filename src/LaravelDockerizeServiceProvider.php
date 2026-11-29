@@ -27,7 +27,7 @@ class LaravelDockerizeServiceProvider extends ServiceProvider
 
         // Register files that can be published to the Laravel application.
         $this->publishes([
-            dirname(__DIR__) . '/stubs' => $this->app->basePath(),
+            __DIR__ . '/stubs' => $this->app->basePath(),
         ], 'laravel-dockerize');
 
         // Register package Artisan commands.
