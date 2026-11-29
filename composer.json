@@ -1,0 +1,26 @@
+{
+    "name": "abolaradev/laravel-dockerize",
+    "description": "Docker tools for Laravel applications",
+    "type": "library",
+    "license": "MIT",
+    "require": {
+        "php": "^8.3",
+        "illuminate/console": "^11.0|^12.0|^13.0",
+        "illuminate/support": "^11.0|^12.0|^13.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Abolaradev\\LaravelDockerize\\": "src/"
+        },
+        "files": [
+            "src/Helpers/helper.php"
+        ]
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Abolaradev\\LaravelDockerize\\LaravelDockerizeServiceProvider"
+            ]
+        }
+    }
+}
