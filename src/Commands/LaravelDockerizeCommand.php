@@ -71,7 +71,6 @@ class LaravelDockerizeCommand extends Command
     private function createEnvironmentFile(): void
     {
         File::copy('.env.docker.example', '.env');
-        File::delete('.env.docker.example');
     }
 
     /**
