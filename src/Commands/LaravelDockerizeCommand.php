@@ -91,8 +91,7 @@ class LaravelDockerizeCommand extends Command
      */
     private function generateDockerSecrets(): void
     {
-        $this->callSilent('docker:secret-generator',['--default'=> true ]);
-
+        $this->callSilent('docker:secret',['--default'=> true ]);
     }
 
     /**
