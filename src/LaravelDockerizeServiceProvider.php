@@ -2,7 +2,10 @@
 
 namespace Abolaradev\LaravelDockerize;
 
+use Abolaradev\LaravelDockerize\Commands\DockerPortsCommand;
 use Abolaradev\LaravelDockerize\Commands\LaravelDockerizeCommand;
+use Abolaradev\LaravelDockerize\Commands\RotatePasswordCommand;
+use Abolaradev\LaravelDockerize\Commands\SecretGeneratorCommand;
 use Illuminate\Support\ServiceProvider;
 
 class LaravelDockerizeServiceProvider extends ServiceProvider
@@ -33,6 +36,9 @@ class LaravelDockerizeServiceProvider extends ServiceProvider
         // Register package Artisan commands.
         $this->commands([
             LaravelDockerizeCommand::class,
+            SecretGeneratorCommand::class,
+            DockerPortsCommand::class,
+            RotatePasswordCommand::class
         ]);
     }
 }
