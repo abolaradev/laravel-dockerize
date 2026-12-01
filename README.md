@@ -2,7 +2,6 @@
 
 A reusable Docker environment for Laravel applications, providing preconfigured services, development and production configurations, and automation scripts to simplify the Dockerization process.
 
-
 ## Included Services
 
 The Docker environment provides the following preconfigured services for Laravel applications.
@@ -23,15 +22,6 @@ Deployment-related services are defined in `compose.yaml`, while development-spe
 | **Mailpit** | Captures outgoing emails for development and testing. | Development |
 
 Development-specific services are included when running Docker Compose with `compose.dev.yaml`.
-
-## Prerequisites
-
-Make sure the following tools are installed:
-
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/) or Docker Engine.
-- Docker Compose V2 (version 2.22.0 or later for Watch support).
-- Bash shell.
-- OpenSSL.
 
 ## Project Structure
 
@@ -67,176 +57,36 @@ Install the package via Composer:
 composer require abolaradev/laravel-dockerize
 ```
 
-#### Publish Docker Files
+### 2. Docker Installation
 
-Run the following Artisan command to publish Docker files to the root directory of your Laravel application:
+Run the following Artisan command from your Laravel project root:
 
 ```bash
 php artisan docker:install
 ```
 
-### 2. Configure Environment
+This command prepares your Laravel application for the Docker environment by performing the following operations:
 
-After placing the Docker environment files in your Laravel project root, copy the provided `.env.docker.example` file to create your `.env` file:
+1. **Publish Docker Files:** Publishes the required Docker files, including `Dockerfile`, `compose.yaml`, `compose.dev.yaml`, configuration files, and scripts to the root directory of your Laravel application.
+2. **Create Environment File:** Creates a new `.env` file using `.env.docker.example` as the template.
+3. **Generate Application Key:** Generates a new Laravel application encryption key by running `php artisan key:generate`.
+4. **Configure Application Timezone:** Configures the application's timezone.
+5. **Create Default Docker Secrets:** Creates the predefined Docker Secret files required by services such as MySQL, Redis, and Meilisearch by running `php artisan docker:secret --default`.
+6. **Configure Laravel to Use Docker Secrets:** Updates the relevant Laravel configuration files to retrieve sensitive values from Docker Secret files using the `docker_secret()` helper function instead of accessing them directly through environment variables.
 
-```bash
-cp .env.docker.example .env
-```
-
-**Set the application name** by manually assigning a value to the `APP_NAME` variable in your `.env` file:
-
-```env
-APP_NAME=YourApplicationName
-```
-
-**Configure the database name** using the application name. The `DB_DATABASE` variable should reference `APP_NAME`:
-
-```env
-DB_DATABASE=${APP_NAME}
-```
-
-**Configure the application timezone** by updating the `timezone` option in `config/app.php`:
+For example, in `config/database.php`, the MySQL password configuration is changed from:
 
 ```php
-'timezone' => env('APP_TIMEZONE', 'UTC'),
+'password' => env('DB_PASSWORD', ''),
 ```
 
-You can then set your desired timezone through the `APP_TIMEZONE` variable in `.env`. If no value is provided, the application defaults to `UTC`.
-
-**Generate a new Laravel application encryption key:**
-
-```bash
-php artisan key:generate
-```
-### 3. Generate Docker Secrets
-
-This environment uses **Docker Secrets** to manage sensitive application and service credentials, such as database passwords, Redis passwords, and API keys.
-
-Instead of passing sensitive values directly through environment variables, Docker Secrets mounts them as files inside the containers. This helps reduce the exposure of credentials through container environment inspection and keeps sensitive data separate from regular application configuration.
-
-All secret files are stored in:
-
-```text
-docker/secrets/
-```
-
-#### Secret Generator
-
-The `docker/scripts/secret-generator.sh` script provides several options for creating and managing secret files:
-
-| Option | Description |
-|---|---|
-| `--only-secret-file` / `-f` | Create secret files without generating random values. |
-| `--secret-value` / `-v` | Specify a custom value for a secret file. |
-| `--create-default-secret-files` / `-d` | Generate all predefined secret files at once. |
-| `--help` / `-h` | Display available options and usage instructions. |
-
-By default, the script generates secure random values using OpenSSL. Existing non-empty secret files are preserved.
-
-#### Create Default Secret Files
-
-To generate all predefined secret files in one step, run:
-
-```bash
-bash docker/scripts/secret-generator.sh -d
-```
-
-This creates the following files:
-
-- `database_root_password.txt`
-- `database_password.txt`
-- `redis_default_password.txt`
-- `redis_password.txt`
-- `meilisearch_key.txt`
-
-Each secret is generated and stored separately under `docker/secrets/`.
-
-These files are referenced in the `secrets` section of `compose.yaml`:
-
-```yaml
-secrets:
-  database_root_password:
-    file: ./docker/secrets/database_root_password.txt
-
-  database_password:
-    file: ./docker/secrets/database_password.txt
-
-  redis_default_password:
-    file: ./docker/secrets/redis_default_password.txt
-
-  redis_password:
-    file: ./docker/secrets/redis_password.txt
-
-  meilisearch_key:
-    file: ./docker/secrets/meilisearch_key.txt
-```
-
-**Note:** The script requires Bash and OpenSSL. Never commit actual secret files to version control.
-
-#### Using Docker Secrets in Laravel
-
-To access Docker Secrets from Laravel configuration files, this project provides a custom helper function named `docker_secret()`, located at:
-
-The helper reads the requested secret value from its corresponding mounted secret file.
-
-##### Configure Laravel to Use Secrets
-
-Replace the corresponding `env()` calls for sensitive values with `docker_secret()`.
-
-**`config/database.php` — MySQL:**
+to:
 
 ```php
-'mysql' => [
-    'driver' => 'mysql',
-    'url' => env('DB_URL'),
-    'host' => env('DB_HOST', '127.0.0.1'),
-    'port' => env('DB_PORT', '3306'),
-    'database' => env('DB_DATABASE', 'laravel'),
-    'username' => env('DB_USERNAME', 'root'),
-    'password' => docker_secret('database_password'),
-],
+'password' => docker_secret('database_password'),
 ```
 
-**`config/database.php` — Redis:**
-
-```php
-'default' => [
-    'url' => env('REDIS_URL'),
-    'host' => env('REDIS_HOST', '127.0.0.1'),
-    'username' => env('REDIS_USERNAME'),
-    'password' => docker_secret('redis_password'),
-],
-
-'cache' => [
-    'url' => env('REDIS_URL'),
-    'host' => env('REDIS_HOST', '127.0.0.1'),
-    'username' => env('REDIS_USERNAME'),
-    'password' => docker_secret('redis_password'),
-]
-```
-
-**`config/scout.php` — Meilisearch:**
-
-```php
-'meilisearch' => [
-    'host' => env('MEILISEARCH_HOST', 'http://localhost:7700'),
-    'key' => docker_secret('meilisearch_key'),
-],
-```
-
-##### 3. Secret Naming
-
-Pass the corresponding secret name as the argument to `docker_secret()`.
-
-**Important:** The argument must match the Docker Compose secret name and the corresponding secret file name without its `.txt` extension.
-
-| Secret File | Helper Argument |
-|---|---|
-| `database_password.txt` | `database_password` |
-| `redis_password.txt` | `redis_password` |
-| `meilisearch_key.txt` | `meilisearch_key` |
-
-This allows Laravel to retrieve sensitive values directly from Docker-mounted secret files instead of storing them in environment variables.
+After installation, your Laravel application is ready to run in the Docker environment.
 
 ## Running the Application
 
@@ -244,50 +94,13 @@ This environment supports two modes: **Deployment** and **Production**. Each mod
 
 ### Deployment Environment
 
-To build and start the application and all its services, including the deployment-related services, run:
+To build and start the application and all its services, including the development tools, run:
 
 ```bash
 docker compose -f compose.yaml -f compose.dev.yaml up -d --build
 ```
 
-This command combines both Compose files and starts all defined services, including the development tools and deployment-related services.
-
-#### Viewing Service Ports
-
-To see which ports are exposed and bound to the host machine, run:
-
-```bash
-bash docker/scripts/ports.sh
-```
-
-Example output:
-
-```text
-SERVICE                   | LOCAL ADDRESS
-----------------------------------------------------------
-database                  | http://127.0.0.1:3307
-mailpit                   | http://127.0.0.1:1025
-mailpit                   | http://127.0.0.1:8025
-phpmyadmin                | http://127.0.0.1:8080
-redis-insight             | http://127.0.0.1:5540
-webserver                 | http://127.0.0.1:8000
-```
-
-#### Viewing Service Logs
-
-To follow the logs of individual services, use:
-
-**Queue Worker:**
-
-```bash
-docker compose logs -f queue
-```
-
-**Scheduler:**
-
-```bash
-docker compose logs -f scheduler
-```
+This command combines both Compose files and starts all defined services.
 
 #### Docker Compose Watch
 
@@ -332,11 +145,9 @@ npm run dev
 
 Once all services are running, the Laravel application will be accessible at:
 
-**http://127.0.0.1:8000**
+[http://127.0.0.1:8000](http://127.0.0.1:8000)
 
 ### Production Environment
-
-#### Building and Starting Services
 
 To build the application images and start all production services in the background, run:
 
@@ -344,113 +155,155 @@ To build the application images and start all production services in the backgro
 docker compose up -d --build
 ```
 
-#### Configuring Persistent Public Files
+## Viewing Service Ports
 
-For production, configure the `app` and `webserver` services in `compose.yaml` as follows:
+To see which ports are exposed and bound to the host machine, run:
 
-**App service:**
+```bash
+php artisan docker:ports
+```
+
+Example output:
+
+```text
+SERVICE                   | LOCAL ADDRESS
+----------------------------------------------------------
+database                  | http://127.0.0.1:3307
+mailpit                   | http://127.0.0.1:1025
+mailpit                   | http://127.0.0.1:8025
+phpmyadmin                | http://127.0.0.1:8080
+redis-insight             | http://127.0.0.1:5540
+webserver                 | http://127.0.0.1:8000
+```
+
+## Viewing Service Logs
+
+To follow the logs of individual services, use:
+
+**Queue Worker:**
+
+```bash
+docker compose logs -f queue
+```
+
+**Scheduler:**
+
+```bash
+docker compose logs -f scheduler
+```
+
+## Docker Secrets
+
+Sensitive application data, such as passwords and API keys, is stored in Docker Secret files instead of being defined directly in the `.env` file.
+
+All secret files are stored in:
+
+```text
+docker/secrets/
+```
+
+### Creating a Secret
+
+To create a secret file, run:
+
+```bash
+php artisan docker:secret <secret_name>
+```
+
+A random value is generated automatically and stored in the corresponding secret file.
+
+To specify a custom value, use the `--key` option:
+
+```bash
+php artisan docker:secret openai_api_key --key=your-api-key
+```
+
+This creates `openai_api_key.txt` with the specified value.
+
+### Creating Default Secrets
+
+Use the `--default` option to create the predefined secret files required by services such as MySQL, Redis, and Meilisearch:
+
+```bash
+php artisan docker:secret --default
+```
+
+This creates the following files:
+
+- `database_root_password.txt`
+- `database_password.txt`
+- `redis_default_password.txt`
+- `redis_password.txt`
+- `meilisearch_key.txt`
+
+**Note:** Default secrets are automatically generated during `php artisan docker:install`. You do not need to run this command manually during the initial installation.
+
+Docker Compose references these files through its `secrets` configuration:
 
 ```yaml
-services:
-  app:
-    build:
-      context: .
-      target: app
-    restart: unless-stopped
-    volumes:
-      # Production:
-      - app_public:${WORKING_DIRECTORY}/public
+secrets:
+  database_root_password:
+    file: ./docker/secrets/database_root_password.txt
+
+  database_password:
+    file: ./docker/secrets/database_password.txt
+
+  redis_default_password:
+    file: ./docker/secrets/redis_default_password.txt
+
+  redis_password:
+    file: ./docker/secrets/redis_password.txt
+
+  meilisearch_key:
+    file: ./docker/secrets/meilisearch_key.txt
 ```
 
-**Nginx service:**
+### Using Docker Secrets in Laravel
 
-```yaml
-# Nginx web server and reverse proxy
-webserver:
-  image: nginx:1.31.8
-  restart: unless-stopped
-  volumes:
-    - ./docker/configs/nginx.conf:/etc/nginx/conf.d/default.conf
-    # Production:
-    - app_public:${WORKING_DIRECTORY}/public:ro
+The package provides a `docker_secret()` helper function to read secret values from their corresponding mounted files.
+
+In Laravel configuration files, use `docker_secret()` instead of `env()` for values stored as Docker Secrets. For example:
+
+```php
+// config/database.php
+
+'mysql' => [
+    // ...
+    'password' => docker_secret('database_password'),
+],
 ```
 
-The `app_public` named volume is shared between the application and Nginx containers. This allows Nginx to serve Laravel's public files while mounting the volume as read-only (`ro`) to prevent unintended modifications.
+Pass the Docker Compose secret name to `docker_secret()`. The argument must match the secret name and the corresponding file name without the `.txt` extension.
 
-**Important: Initial Volume Population**
+| Secret File | Helper Argument |
+|---|---|
+| `database_password.txt` | `database_password` |
+| `redis_password.txt` | `redis_password` |
+| `meilisearch_key.txt` | `meilisearch_key` |
 
-When Docker creates a new empty named volume and mounts it to a directory that already contains files in the container image, Docker automatically copies the existing directory contents into the volume.
-
-Therefore, make sure the application image contains all required public files and compiled frontend assets before the volume is mounted for the first time.
-
-**Important: Subsequent Deployments**
-
-Named volumes persist independently of container lifecycles. When an existing `app_public` volume is mounted again, its contents are preserved and are not automatically replaced with files from a newly built application image.
-
-As a result, rebuilding or recreating the application containers alone does not update the public files stored in the existing volume.
-
-Whenever deploying a new application version, make sure the updated `public` directory and compiled assets are explicitly synchronized into the existing `app_public` volume.
-
-This ensures that Nginx always serves the public files corresponding to the deployed application version.
-
-#### OPcache Configuration
-
-For production, update `docker/configs/php.ini` and enable the following setting:
-
-```ini
-; Production: disable timestamp validation
-opcache.validate_timestamps=0
-```
-
-Disabling timestamp validation prevents OPcache from checking PHP file modification times on every request. This reduces filesystem checks and improves performance in production.
-
-**Important:** Since PHP file changes are no longer detected automatically, rebuild and redeploy the application or reset OPcache whenever deploying new PHP code.
+**Important:** Never commit secret files containing sensitive values to version control.
 
 ## Rotating Passwords
 
-You may need to change the initial credentials configured for MySQL and Redis for security or maintenance purposes.
+You may need to change the credentials configured for MySQL and Redis for security or maintenance purposes.
 
-### 1. Generate New Secret Values
-
-Use the secret generator script to create new secret files for the desired credentials:
-
-```bash
-bash docker/scripts/secret-generator.sh database_password redis_password
-```
-
-This generates new values for the specified secret files.
-
-**Important:** Updating a secret file does not automatically change the password of the corresponding MySQL or Redis user.
-
-This is because the official MySQL image uses `MYSQL_PASSWORD_FILE` only during the initial database setup. Changing the secret file afterward does not update the password of an existing MySQL user. Similarly, Redis stores user credentials in its ACL configuration, which must be explicitly updated and saved.
-
-### 2. Apply the New Credentials
-
-To synchronize the new secret values with the actual user credentials, dedicated password rotation scripts are mounted into their respective containers through Docker Compose volumes.
-
-These scripts are mounted rather than copied into the Docker images so they can be maintained and updated independently of the images, without requiring an image rebuild. They also execute inside the containers, giving them access to the mounted secret files and the local database or Redis instance.
+To synchronize updated secret values with the actual service credentials, run the corresponding Artisan command.
 
 **MySQL:**
 
-To update the MySQL application user's password, run:
-
 ```bash
-docker compose exec database /usr/local/bin/rotate-mysql-password.sh
+php artisan docker:rotate-password mysql
 ```
 
 **Redis:**
 
-To update the Redis application user's password, run:
-
 ```bash
-docker compose exec redis /usr/local/bin/rotate-redis-password.sh
+php artisan docker:rotate-password redis
 ```
 
-Each script reads the updated secret value and applies it to the corresponding user inside the service. This ensures that the credentials stored in the secret files and the actual service authentication settings remain synchronized.
+Each command applies the updated secret value to the corresponding user inside the service, keeping the credentials in the secret files and the service authentication settings synchronized.
 
-### 3. Recreate Services
-
-After successfully rotating the passwords, recreate the services so that the containers are restarted with the updated secret files.
+After successfully rotating the passwords, recreate the services so that the containers restart with the updated secret files.
 
 **Deployment Environment:**
 
@@ -464,7 +317,7 @@ docker compose -f compose.yaml -f compose.dev.yaml up -d --force-recreate
 docker compose up -d --force-recreate
 ```
 
-**Important:** After rotating the passwords, ensure that the Laravel application and any other dependent services use the updated credentials. Verify connectivity after completing the rotation.
+**Important:** Ensure that the Laravel application and any other dependent services use the updated credentials. Verify connectivity after completing the rotation.
 
 If you find this package useful, please don't forget to give it a ⭐ on GitHub. ❤️
 
@@ -478,9 +331,8 @@ Please review [our security policy](../../security/policy) for information on ho
 
 ## Credits
 
-* [abolaradev](https://github.com/abolaradev)
-
-* [All Contributors](../../contributors)
+- [abolaradev](https://github.com/abolaradev)
+- [All Contributors](../../contributors)
 
 ## License
 
